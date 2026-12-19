@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خريطة الكيانات والمضايق والقنوات</title>
+<meta name="claude:search" content="خريطة عالم تفاعلية للمراجعة تعرض 32 كياناً سياسياً ودولاً غير معترف بها ودولاً وهمية، و12 مضيقاً بحرياً، و4 قنوات مائية، بأرقام وألوان حسب المجموعة. تضغط الطالبة على أي علامة لترى اسمها وموقعها، وتقرّب على المناطق، وتتبع مسار رحلة السفينة عبر المضايق، وتختبر نفسها بوضع أين يقع. تشبه أطلس مدرسي أو بطاقات مراجعة جغرافيا.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#0f4c6e,#07202f);--ink:light-dark(#10223a,#e8eef3);
+--sea:light-dark(#9fd3ea,#0c2c40);--land:light-dark(#f6ecd2,#2a3b45);--line:light-dark(#c4ae7f,#46606e);
+--panel:light-dark(#ffffff,#10202b);--soft:light-dark(#eef6fa,#17303f);--muted:light-dark(#4a5d6e,#9fb3c1);
+--strait:#e4572e;--canal:#7b3fbf;--hl:#ffb000}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--panel);color:var(--ink);font:16px/1.6 Cairo,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+header{background:var(--bg);color:#fff;padding:18px clamp(16px,3vw,32px) 14px}
+h1{font-size:clamp(26px,4.4vw,42px);line-height:1.1;margin:0 0 4px;font-weight:800}
+header p{margin:0;opacity:.88;font-size:16px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+@media(min-width:960px){.wrap{grid-template-columns:minmax(0,1fr) 380px;height:calc(100vh - 96px);min-height:560px}}
+.mapbox{position:relative;background:var(--sea);height:min(72vh,max(320px,80vw))}
+@media(min-width:960px){.mapbox{height:auto}}
+svg#map{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.land{fill:var(--land);stroke:var(--line);stroke-width:.6px;vector-effect:non-scaling-stroke}
+.bord{fill:none;stroke:var(--line);stroke-width:.5px;vector-effect:non-scaling-stroke}
+.grat{fill:none;stroke:light-dark(#ffffff55,#ffffff14);stroke-width:.5px;vector-effect:non-scaling-stroke}
+.route{fill:none;stroke:var(--strait);stroke-dasharray:6 5;stroke-width:2px;vector-effect:non-scaling-stroke;opacity:.8}
+.mk{cursor:pointer}
+.mk text{font-weight:800;text-anchor:middle;dominant-baseline:central;fill:#fff;pointer-events:none}
+.mk .lab{fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px;font-weight:600}
+.mk.sel circle,.mk.sel rect,.mk.sel path{stroke:var(--hl)!important;stroke-width:3px}
+.mk.ok circle,.mk.ok rect,.mk.ok path{stroke:#1fbf5a!important;stroke-width:4px}
+.mk.bad circle,.mk.bad rect,.mk.bad path{stroke:#e01e37!important;stroke-width:4px}
+.quiz .mk .lab{display:none}
+.zoomer{position:absolute;inset-inline-start:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.zoomer button{width:44px;height:44px;font-size:22px;padding:0}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:var(--ink)}
+aside{padding:16px clamp(16px,2.4vw,22px) 28px;overflow:auto;border-inline-start:1px solid var(--soft)}
+button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border-radius:10px;border:1.5px solid light-dark(#c9d8e2,#2c4a5c);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+h2{font-size:17px;margin:14px 0 8px}
+#card{background:var(--soft);border-radius:14px;padding:14px 16px;margin:4px 0 14px;min-height:92px}
+#card b{font-size:20px;display:block;line-height:1.3}
+#card .t{font-size:14px;color:var(--muted)}
+#card .note{font-size:14px;margin-top:6px;color:light-dark(#9a3412,#ffb38a)}
+#quizbar{display:none;background:var(--hl);color:#10223a;border-radius:14px;padding:12px 16px;margin-bottom:14px;font-weight:600}
+.quizon #quizbar{display:block}
+#quizbar big{display:block;font-size:22px;font-weight:800}
+ol{list-style:none;margin:0;padding:0}
+li button{width:100%;text-align:start;border:0;border-radius:8px;display:flex;gap:10px;align-items:center;padding:6px 8px;min-height:40px;background:none}
+li button:hover{background:var(--soft)}
+.dot{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+.sq{border-radius:5px}.dm{border-radius:4px;transform:rotate(45deg)}.dm span{transform:rotate(-45deg)}
+.grp{font-size:13px;color:var(--muted);margin:12px 0 2px;font-weight:600}
+small.src{display:block;margin-top:18px;color:var(--muted);font-size:13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>خريطة المراجعة: 32 كياناً و12 مضيقاً و4 قنوات</h1>
+<p>اضغطي أي رقم لتري اسمه وموقعه، أو اختبري نفسك: أين يقع؟</p>
+</header>
+<div class="wrap">
+<div class="mapbox" id="mapbox">
+<svg id="map" aria-label="خريطة العالم"></svg>
+<div id="loading">جارٍ تحميل الخريطة…</div>
+<div class="zoomer"><button id="zin" aria-label="تكبير">+</button><button id="zout" aria-label="تصغير">−</button></div>
+</div>
+<aside>
+<div class="row" role="group" aria-label="الطبقات">
+<button data-layer="all" aria-pressed="true">الكل</button>
+<button data-layer="e" aria-pressed="false">الكيانات</button>
+<button data-layer="s" aria-pressed="false">المضايق</button>
+<button data-layer="c" aria-pressed="false">القنوات</button>
+</div>
+<div class="row" role="group" aria-label="المناطق" id="regions"></div>
+<div class="row"><button id="quizbtn" aria-pressed="false">اختبري نفسك</button><button id="routebtn" aria-pressed="true">مسار رحلة السفينة</button></div>
+<div id="quizbar"><span>أين يقع:</span><big id="qname"></big><span id="qscore"></span></div>
+<div id="card"><b>اختاري علامة على الخريطة</b><span class="t">أو اضغطي اسماً من القائمة بالأسفل</span></div>
+<div id="list"></div>
+<small class="src">الحدود من Natural Earth (مقياس 1:50 مليون). مواقع الكيانات الصغيرة تقريبية.</small>
+</aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const G={
+eu:{n:'أوروبا وأوراسيا',c:'#1d5fa8'},
+ca:{n:'القوقاز',c:'#0f8a7e'},
+as:{n:'آسيا والشرق الأوسط',c:'#c2410c'},
+af:{n:'أفريقيا',c:'#a16207'},
+am:{n:'الأمريكتان وأوقيانوسيا',c:'#be185d'}};
+const E=[
+[1,'الكرسي الرسولي (الفاتيكان)','داخل روما، إيطاليا','eu',12.45,41.9],
+[2,'جبل طارق','أقصى جنوب إسبانيا، تحت التاج البريطاني','eu',-5.35,36.14],
+[3,'لادونيا','محمية طبيعية في السويد (دولة وهمية)','eu',12.55,56.29],
+[4,'سيلاند','منصة بحرية قرب سواحل بريطانيا','eu',1.48,51.9],
+[5,'منظمة فرسان مالطا','كيان بلا أرض في روما، معترف به دبلوماسياً','eu',12.7,42.15],
+[6,'جمهورية لايبرلاند الحرة','على نهر الدانوب بين صربيا وكرواتيا','eu',18.87,45.77],
+[7,'كوسوفو','في البلقان، انفصلت عن صربيا','eu',20.9,42.6],
+[8,'شمال قبرص التركية','الجزء الشمالي من جزيرة قبرص','eu',33.5,35.3],
+[9,'ترانسنيستريا','شريط شرقي مولدافيا','eu',29.4,47.2],
+[10,'القرم + نوفوروسيا + لوهانسك','في نطاق أوكرانيا وروسيا','eu',35.5,46.6,'في ملخصك: «لوهانسك المبقية في رقم 39»، والقائمة تنتهي عند 32. راجعي الترقيم.'],
+[11,'أبخازيا','شمال غرب جورجيا على البحر الأسود','ca',41.0,43.1],
+[12,'أوسيتيا الجنوبية','شمال وسط جورجيا','ca',44.0,42.3],
+[13,'أرتساخ (قرة باغ)','داخل أذربيجان','ca',46.75,39.85,'حُلّت رسمياً في 1 يناير 2024.'],
+[14,'نخجوان','إقليم أذربيجاني مفصول بين أرمينيا وإيران (وحدود قصيرة مع تركيا)','ca',45.4,39.2],
+[15,'فلسطين','بلاد الشام','as',35.3,31.95],
+[16,'إسرائيل','بلاد الشام','as',34.8,31.0],
+[17,'كشمير','بين الهند وباكستان والصين','as',75.5,34.5],
+[18,'هونغ كونغ','الساحل الجنوبي للصين','as',114.17,22.32],
+[19,'ماكاو','الساحل الجنوبي للصين','as',113.55,22.17],
+[20,'تايوان','جزيرة شرق الصين','as',121.0,23.7],
+[21,'الصحراء الغربية','جنوب المغرب','af',-13.0,24.5],
+[22,'صوماليلاند (أرض الصومال)','شمال الصومال على خليج عدن','af',46.0,9.8],
+[23,'مملكة شمال السودان','وهمية، في بير طويل بين مصر والسودان','af',33.55,21.95],
+[24,'مملكة الجبل الأصفر','وهمية، في بير طويل بين مصر والسودان','af',33.9,21.7],
+[25,'جرينلاند','أقصى الشمال، تتبع الدنمارك','am',-41,72],
+[26,'بورتوريكو','جزيرة في البحر الكاريبي','am',-66.5,18.2],
+[27,'سانت مارتن','جزيرة في البحر الكاريبي','am',-63.05,18.04],
+[28,'جمهورية مولوسيا','داخل ولاية نيفادا الأمريكية (وهمية)','am',-119.6,39.2],
+[29,'غويانا الفرنسية','شمال أمريكا الجنوبية','am',-53.1,4.0],
+[30,'غويانا القديمة','شمال أمريكا الجنوبية','am',-58.9,5.0,'لا يوجد كيان بهذا الاسم؛ المقصود غالباً غيانا (البريطانية سابقاً) أو سورينام (الهولندية سابقاً). العلامة على غيانا.'],
+[31,'جزر فوكلاند','جنوب الأطلسي شرق الأرجنتين','am',-59.5,-51.7],
+[32,'مقاطعة هوت ريفر','غرب أستراليا (وهمية)','am',114.45,-28.1,'حُلّت عام 2020.']];
+const S=[
+['فلوريدا','بين الولايات المتحدة وكوبا','الأمريكتان',-80.6,24.0],
+['ماجلان','أقصى جنوب تشيلي والأرجنتين','الأمريكتان',-70.6,-53.4],
+['بيرينغ','بين ألاسكا وروسيا','الأمريكتان',-169,65.8],
+['جبل طارق','مدخل البحر المتوسط','أوروبا والمتوسط',-5.6,35.95],
+['صقلية','بين تونس وجزيرة صقلية الإيطالية','أوروبا والمتوسط',11.4,37.1],
+['ميسينا','بين إيطاليا وجزيرة صقلية','أوروبا والمتوسط',15.63,38.2],
+['الدردنيل','تركيا: يربط بحر إيجة (المتوسط) ببحر مرمرة','أوروبا والمتوسط',26.4,40.2],
+['البسفور','تركيا: يربط بحر مرمرة بالبحر الأسود','أوروبا والمتوسط',29.05,41.12],
+['باب المندب','مدخل البحر الأحمر، بين اليمن وجيبوتي وإريتريا','الوطن العربي وآسيا',43.4,12.6],
+['هرمز','مدخل الخليج العربي، بين إيران وعُمان','الوطن العربي وآسيا',56.4,26.55],
+['ملقا','بين ماليزيا وإندونيسيا (سومطرة)، يمر منه نحو 25% من التجارة','الوطن العربي وآسيا',100.2,3.6],
+['كوك','يفصل جزيرتي نيوزيلندا','الوطن العربي وآسيا',174.4,-41.3]];
+const C=[
+['السويس','مصر: تربط البحر المتوسط بالبحر الأحمر',32.35,30.6],
+['بنما','بنما: تربط الأطلسي بالهادئ',-79.7,9.1],
+['كييل','ألمانيا: تربط بحر الشمال ببحر البلطيق',9.75,54.2],
+['كورنث','اليونان: قناة ضيقة، الأقل أهمية تجارياً',22.98,37.93]];
+
+const items=[
+...E.map(([n,name,where,g,x,y,note])=>({id:'e'+n,k:'e',n:String(n),name,where,g,x,y,note,col:G[g].c,grp:G[g].n})),
+...S.map(([name,where,grp,x,y],i)=>({id:'s'+i,k:'s',n:String(i+1),name:'مضيق '+name,where,grp,x,y,col:'#e4572e'})),
+...C.map(([name,where,x,y],i)=>({id:'c'+i,k:'c',n:String(i+1),name:'قناة '+name,where,grp:'القنوات المائية',x,y,col:'#7b3fbf'}))];
+const byId=Object.fromEntries(items.map(d=>[d.id,d]));
+const routes=[[0,1,2],[3,4,5,6,7],[8,9,10,11]].map(r=>({type:'LineString',coordinates:r.map(i=>[S[i][3],S[i][4]])}));
+
+const R=[
+['العالم',-180,-60,180,80],['أوروبا',-12,34,42,60],['القوقاز والشام',28,28,52,46],
+['آسيا',60,15,128,40],['أفريقيا',-20,5,52,36],['الأمريكتان',-125,-56,-35,75],['أوقيانوسيا',105,-48,180,-10]];
+
+const st={layer:'all',sel:null,quiz:false,route:true,q:null,score:0,tries:0};
+const $=i=>document.getElementById(i);
+const svg=d3.select('#map'),root=svg.append('g');
+const gLand=root.append('g'),gRoute=root.append('g'),gMk=root.append('g');
+let proj,path,W=0,H=0,k=1,world,borders;
+
+function size(){const r=$('map').getBoundingClientRect();W=r.width;H=r.height}
+function draw(){
+  size();if(!world||!W)return;
+  proj=d3.geoNaturalEarth1().fitExtent([[8,8],[W-8,H-8]],{type:'Sphere'});
+  path=d3.geoPath(proj);
+  gLand.selectAll('*').remove();
+  gLand.append('path').attr('class','grat').attr('d',path(d3.geoGraticule10()));
+  gLand.append('path').attr('class','land').attr('d',path(world));
+  gLand.append('path').attr('class','bord').attr('d',path(borders));
+  gRoute.selectAll('path').data(routes).join('path').attr('class','route').attr('d',path);
+  const mk=gMk.selectAll('g.mk').data(items,d=>d.id).join(en=>{
+    const g=en.append('g').attr('class','mk').attr('tabindex',0).attr('role','button').attr('aria-label',d=>d.name);
+    g.each(function(d){const s=d3.select(this);
+      if(d.k==='e')s.append('circle').attr('r',10);
+      else if(d.k==='s')s.append('path').attr('d','M0,-12L12,0L0,12L-12,0Z');
+      else s.append('rect').attr('x',-10).attr('y',-10).attr('width',20).attr('height',20).attr('rx',3);
+      s.select(':first-child').attr('fill',d.col).attr('stroke','#fff').attr('stroke-width',1.5);
+      s.append('text').attr('class','num').attr('font-size',11).text(d.n);
+      s.append('text').attr('class','lab').attr('y',d=>d.id==='e5'?-22:22).attr('font-size',13).text(d.name.replace(/^(مضيق|قناة) /,''));
+    });
+    g.on('click',(e,d)=>pick(d)).on('keydown',(e,d)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(d)}});
+    return g});
+  place();apply();
+}
+function place(){gMk.selectAll('g.mk').attr('transform',d=>{const[p,q]=proj([d.x,d.y]);return`translate(${p},${q}) scale(${1/Math.pow(k,.85)})`})}
+function apply(){
+  gMk.selectAll('g.mk').style('display',d=>st.layer==='all'||st.layer===d.k?null:'none')
+    .classed('sel',d=>d.id===st.sel);
+  gMk.selectAll('.lab').style('display',d=>k>=2.2||d.id===st.sel?null:'none');
+  gRoute.style('display',st.route&&(st.layer==='all'||st.layer==='s')?null:'none');
+  document.querySelectorAll('[data-layer]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.layer===st.layer));
+  $('quizbtn').setAttribute('aria-pressed',st.quiz);$('routebtn').setAttribute('aria-pressed',st.route);
+  document.body.classList.toggle('quizon',st.quiz);$('map').classList.toggle('quiz',st.quiz);
+  list();
+}
+const zoom=d3.zoom().scaleExtent([1,40]).on('zoom',e=>{k=e.transform.k;root.attr('transform',e.transform);place();
+  gMk.selectAll('.lab').style('display',d=>k>=2.2||d.id===st.sel?null:'none')});
+svg.call(zoom);
+function fly(x0,y0,x1,y1){if(!proj)return;const a=proj([x0,y1]),b=proj([x1,y0]);
+  const s=Math.min(40,.9/Math.max((b[0]-a[0])/W,(b[1]-a[1])/H));
+  svg.transition().duration(matchMedia('(prefers-reduced-motion: reduce)').matches?0:700)
+    .call(zoom.transform,d3.zoomIdentity.translate(W/2,H/2).scale(s).translate(-(a[0]+b[0])/2,-(a[1]+b[1])/2))}
+function flyTo(d){const z=6;fly(d.x-z*1.6,d.y-z,d.x+z*1.6,d.y+z)}
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function card(d){
+  const kind={e:'كيان رقم '+d.n+' · '+d.grp,s:'مضيق · '+d.grp,c:'قناة مائية'}[d.k];
+  $('card').innerHTML=`<span class="t">${esc(kind)}</span><b>${esc(d.name)}</b><div>${esc(d.where)}</div>${d.note?`<div class="note">${esc(d.note)}</div>`:''}`}
+function pick(d){
+  if(st.quiz&&st.q){answer(d);return}
+  st.sel=d.id;card(d);apply();
+}
+// quiz
+function pool(){return items.filter(d=>st.layer==='all'||st.layer===d.k)}
+function nextQ(){const p=pool().filter(d=>d.id!==st.q);st.q=p[Math.floor(Math.random()*p.length)].id;
+  $('qname').textContent=byId[st.q].name;$('qscore').textContent=`النتيجة: ${st.score} من ${st.tries}`}
+function answer(d){
+  const t=byId[st.q];st.tries++;
+  const ok=d.id===st.q;if(ok)st.score++;
+  gMk.selectAll('g.mk').filter(x=>x.id===t.id).classed('ok',true);
+  if(!ok)gMk.selectAll('g.mk').filter(x=>x.id===d.id).classed('bad',true);
+  $('card').innerHTML=`<b>${ok?'صحيح ✓':'خطأ'}</b><div>${esc(t.name)}: ${esc(t.where)}</div>`;
+  if(!ok)flyTo(t);
+  st.q=null;$('qscore').textContent=`النتيجة: ${st.score} من ${st.tries}`;
+  setTimeout(()=>{gMk.selectAll('g.mk').classed('ok',false).classed('bad',false);if(st.quiz)nextQ()},ok?900:2200);
+}
+function list(){
+  const vis=pool();const groups=[];
+  vis.forEach(d=>{let g=groups.find(x=>x.n===d.grp);if(!g)groups.push(g={n:d.grp,a:[]});g.a.push(d)});
+  $('list').innerHTML=st.quiz?'':groups.map(g=>`<div class="grp">${esc(g.n)}</div><ol>${g.a.map(d=>
+    `<li><button data-id="${d.id}"><span class="dot ${d.k==='c'?'sq':d.k==='s'?'dm':''}" style="background:${d.col}"><span>${esc(d.n)}</span></span>${esc(d.name)}</button></li>`).join('')}</ol>`).join('');
+}
+$('list').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;const d=byId[b.dataset.id];pick(d);flyTo(d)});
+document.querySelectorAll('[data-layer]').forEach(b=>b.addEventListener('click',()=>{st.layer=b.dataset.layer;apply();if(st.quiz)nextQ()}));
+$('regions').innerHTML=R.map((r,i)=>`<button data-r="${i}">${r[0]}</button>`).join('');
+$('regions').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){const r=R[b.dataset.r];fly(r[1],r[2],r[3],r[4])}});
+$('quizbtn').addEventListener('click',()=>{st.quiz=!st.quiz;st.sel=null;st.score=st.tries=0;
+  if(st.quiz)nextQ();else{st.q=null;$('card').innerHTML='<b>اختاري علامة على الخريطة</b>'}apply()});
+$('routebtn').addEventListener('click',()=>{st.route=!st.route;apply()});
+$('zin').addEventListener('click',()=>svg.transition().call(zoom.scaleBy,1.8));
+$('zout').addEventListener('click',()=>svg.transition().call(zoom.scaleBy,1/1.8));
+const ro=new ResizeObserver(()=>{const w=W,h=H;size();if(W!==w||H!==h){draw();svg.call(zoom.transform,d3.zoomIdentity);k=1}});
+ro.observe($('map'));
+
+function start(saved){
+  Object.assign(st,{layer:saved.layer||'all',route:saved.route!==false});list();
+  fetch('countries-50m.json').then(r=>r.json()).then(t=>{
+    world=topojson.feature(t,t.objects.land);borders=topojson.mesh(t,t.objects.countries,(a,b)=>a!==b);$('loading').remove();draw();
+    const d=saved.sel&&byId[saved.sel];if(d){st.sel=d.id;card(d);apply();flyTo(d)}
+  }).catch(()=>{$('loading').textContent='تعذّر تحميل الخريطة. أعيدي فتح الصفحة.'});
+}
+window.claude?.hot?.snapshot(()=>({layer:st.layer,route:st.route,sel:st.sel}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
