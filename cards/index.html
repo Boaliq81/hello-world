@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بطاقات مراجعة الجغرافيا</title>
+<meta name="claude:search" content="بطاقات أسئلة وأجوبة للمراجعة في الجغرافيا عن الكيانات السياسية والدول غير المعترف بها والوهمية والمضايق البحرية والقنوات المائية. تقلب الطالبة البطاقة لترى الجواب، ثم تحدد إن كانت عرفتها، وتعيد البطاقات التي أخطأت فيها. تشبه بطاقات فلاش كارد أو أنكي.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0f4c6e,#07202f);--ink:light-dark(#10223a,#e8eef3);--panel:light-dark(#ffffff,#10202b);--soft:light-dark(#eef6fa,#17303f);--muted:light-dark(#4a5d6e,#9fb3c1);--hl:#ffb000}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.6 Cairo,"Segoe UI",Tahoma,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:760px;margin:0 auto;padding:18px 16px 32px}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.1;margin:0 0 12px;font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border-radius:12px;border:1.5px solid #ffffff55;background:transparent;color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#fff;color:#0f4c6e;border-color:#fff;font-weight:700}
+button:focus-visible{outline:3px solid var(--hl);outline-offset:2px}
+.bar{height:10px;border-radius:6px;background:#ffffff30;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.stats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:15px;margin:8px 0 14px;opacity:.95}
+.scene{perspective:1400px;margin:0 0 16px}
+.card{position:relative;height:min(56vh,360px);min-height:260px;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+.card.f{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:22px;padding:22px 24px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;box-shadow:0 14px 40px #0005}
+.front{background:var(--panel);color:var(--ink)}
+.back{transform:rotateY(180deg);color:#fff}
+.tag{position:absolute;top:14px;inset-inline-start:18px;font-size:14px;font-weight:600;opacity:.8}
+.q{font-size:clamp(22px,4.6vw,32px);font-weight:800;line-height:1.35}
+.a{font-size:clamp(21px,4.4vw,30px);font-weight:800;line-height:1.35}
+.x{margin-top:10px;font-size:16px;opacity:.92}
+.hint{position:absolute;bottom:12px;font-size:14px;color:var(--muted)}
+.back .hint{color:#ffffffcc}
+.act{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.act button{min-height:56px;font-size:17px;font-weight:700;border:0}
+#no{background:#e01e37}#yes{background:#1fbf5a}#flip{background:#fff;color:#0f4c6e}
+.done{background:var(--panel);color:var(--ink);border-radius:22px;padding:28px 24px;text-align:center}
+.done b{font-size:44px;display:block;line-height:1.1}
+.done button{border-color:var(--ink);color:var(--ink);margin:6px}
+small{display:block;margin-top:14px;opacity:.8;font-size:14px}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>بطاقات المراجعة</h1>
+<div class="row" id="cats"></div>
+<div class="row"><button id="dir" aria-pressed="false">الأسئلة المعكوسة فقط</button><button id="shuf">خلط</button><button id="reset">ابدئي من جديد</button></div>
+<div class="bar" aria-hidden="true"><i id="pk" style="background:#1fbf5a"></i><i id="pm" style="background:#e01e37"></i></div>
+<div class="stats"><span id="pos"></span><span id="sc"></span></div>
+<div id="stage"></div>
+<small>المسافة أو الضغط على البطاقة لقلبها · السهم الأيسر: عرفتها · السهم الأيمن: لم أعرفها</small>
+</main>
+<script>
+{
+const E=[
+['الكرسي الرسولي (الفاتيكان)','داخل روما (إيطاليا)','أوروبا وأوراسيا'],
+['جبل طارق','أقصى جنوب إسبانيا (تحت التاج البريطاني)','أوروبا وأوراسيا'],
+['لادونيا','محمية طبيعية في السويد (دولة وهمية)','أوروبا وأوراسيا'],
+['سيلاند','منصة بحرية قرب سواحل بريطانيا','أوروبا وأوراسيا'],
+['منظمة فرسان مالطا','كيان بلا أرض في روما معترف به دبلوماسياً','أوروبا وأوراسيا'],
+['جمهورية لايبرلاند الحرة','على نهر الدانوب بين صربيا وكرواتيا','أوروبا وأوراسيا'],
+['كوسوفو','في البلقان (انفصلت عن صربيا)','أوروبا وأوراسيا'],
+['شمال قبرص التركية','الجزء الشمالي من جزيرة قبرص','أوروبا وأوراسيا'],
+['ترانسنيستريا','شريط شرقي دولة مولدافيا','أوروبا وأوراسيا'],
+['جمهورية القرم + نوفوروسيا + لوهانسك','في نطاق أوكرانيا وروسيا','أوروبا وأوراسيا'],
+['أبخازيا','شمال غرب جورجيا (على البحر الأسود)','القوقاز'],
+['أوسيتيا الجنوبية','شمال وسط جورجيا','القوقاز'],
+['جمهورية أرتساخ (قرة باغ)','داخل أذربيجان','القوقاز','حُلّت رسمياً في 1 يناير 2024'],
+['جمهورية نخجوان الذاتية','إقليم تابع لأذربيجان مفصول عنها بين أرمينيا وإيران','القوقاز'],
+['فلسطين','في بلاد الشام','آسيا والشرق الأوسط'],
+['إسرائيل','في بلاد الشام','آسيا والشرق الأوسط'],
+['كشمير','في الشمال بين الهند وباكستان والصين','آسيا والشرق الأوسط'],
+['هونغ كونغ','على الساحل الجنوبي للصين','آسيا والشرق الأوسط'],
+['ماكاو','على الساحل الجنوبي للصين','آسيا والشرق الأوسط'],
+['تايوان','جزيرة شرق الصين','آسيا والشرق الأوسط'],
+['الصحراء الغربية','جنوب المغرب','أفريقيا'],
+['صوماليلاند (أرض الصومال)','شمال الصومال (على خليج عدن)','أفريقيا'],
+['مملكة شمال السودان','كيان وهمي في بير طويل بين مصر والسودان','أفريقيا'],
+['مملكة الجبل الأصفر','كيان وهمي في بير طويل بين مصر والسودان','أفريقيا'],
+['جرينلاند','أقصى الشمال بين أمريكا الشمالية وأوروبا (تتبع الدنمارك)','الأمريكتان وأوقيانوسيا'],
+['بورتوريكو','جزيرة في البحر الكاريبي','الأمريكتان وأوقيانوسيا'],
+['سانت مارتن','جزيرة في البحر الكاريبي','الأمريكتان وأوقيانوسيا'],
+['جمهورية مولوسيا','داخل ولاية نيفادا في أمريكا (وهمية)','الأمريكتان وأوقيانوسيا'],
+['غويانا الفرنسية','شمال أمريكا الجنوبية','الأمريكتان وأوقيانوسيا'],
+['غويانا القديمة','شمال أمريكا الجنوبية','الأمريكتان وأوقيانوسيا','تأكدي من الاسم في كتابك: غيانا أو سورينام'],
+['جزر فوكلاند','جنوب المحيط الأطلسي شرق الأرجنتين','الأمريكتان وأوقيانوسيا'],
+['مقاطعة هوت ريفر','في غرب أستراليا (وهمية)','الأمريكتان وأوقيانوسيا','حُلّت عام 2020']];
+const S=[
+['فلوريدا','بين أمريكا وكوبا'],['ماجلان','أقصى جنوب تشيلي والأرجنتين'],['بيرينغ','بين ألاسكا وروسيا'],
+['جبل طارق','مدخل البحر المتوسط'],['صقلية','بين تونس وإيطاليا'],['ميسينا','بين إيطاليا وجزيرة صقلية'],
+['الدردنيل','في تركيا، يربط المتوسط (بحر إيجة) ببحر مرمرة'],['البسفور','في تركيا، يربط بحر مرمرة بالبحر الأسود'],
+['باب المندب','مدخل البحر الأحمر'],['هرمز','مدخل الخليج العربي'],
+['ملقا','بين ماليزيا وإندونيسيا، يمر منه 25% من التجارة'],['كوك','يفصل جزيرتي نيوزيلندا']];
+const C=[['السويس','مصر','تربط البحر المتوسط بالبحر الأحمر'],['بنما','بنما','تربط المحيط الأطلسي بالمحيط الهادئ'],
+['كييل','ألمانيا','تربط بحر الشمال ببحر البلطيق'],['كورنث','اليونان','قناة ضيقة في جنوب اليونان (الأقل أهمية تجارياً)']];
+
+const CAT={e:['الكيانات','#1d5fa8'],s:['المضايق','#d9481f'],c:['القنوات','#7b3fbf'],x:['أسئلة عامة','#0f8a7e']};
+const cards=[];
+const add=(id,k,r,q,a,x)=>cards.push({id,k,r,q,a,x:x||''});
+E.forEach(([n,w,g,note],i)=>{
+  add('e'+i,'e',0,`أين يقع: ${n}؟`,w,[`رقم ${i+1} · ${g}`,note].filter(Boolean).join(' · '));
+  const same=E.filter(e=>e[1]===w).map(e=>e[0]);
+  add('er'+i,'e',1,`أي كيان يقع: ${w}؟`,same.join(' و '),same.length>1?'الإجابة كيانان':'');
+});
+const seen=new Set();cards.splice(0,cards.length,...cards.filter(c=>{if(!c.r)return true;const key=c.q;if(seen.has(key))return false;seen.add(key);return true}));
+S.forEach(([n,w],i)=>{add('s'+i,'s',0,`أين يقع مضيق ${n}؟`,w);add('sr'+i,'s',1,`ما المضيق: ${w}؟`,'مضيق '+n)});
+C.forEach(([n,p,w],i)=>{add('c'+i,'c',0,`قناة ${n}: في أي دولة؟ وماذا تربط؟`,`${p}: ${w}`);add('cr'+i,'c',1,`أي قناة ${w}؟`,`قناة ${n} (${p})`)});
+[
+['x0','اذكري الكيانات الخمسة الموصوفة بأنها وهمية في الملخص','لادونيا، مملكة شمال السودان، مملكة الجبل الأصفر، مولوسيا، هوت ريفر'],
+['x1','ما الكيان المعترف به دبلوماسياً لكنه بلا أرض؟','منظمة فرسان مالطا (في روما)'],
+['x2','ما الكيانان الوهميان في منطقة بير طويل؟','مملكة شمال السودان ومملكة الجبل الأصفر'],
+['x3','اذكري الكيانات الأربعة حول جورجيا وأذربيجان','أبخازيا، أوسيتيا الجنوبية، أرتساخ، نخجوان'],
+['x4','رتّبي مضايق الأمريكتين في رحلة السفينة','فلوريدا ← ماجلان ← بيرينغ'],
+['x5','رتّبي مضايق أوروبا والمتوسط في رحلة السفينة','جبل طارق ← صقلية ← ميسينا ← الدردنيل ← البسفور'],
+['x6','رتّبي مضايق الوطن العربي وآسيا في رحلة السفينة','باب المندب ← هرمز ← ملقا ← كوك'],
+['x7','ما الفرق بين مضيق صقلية ومضيق ميسينا؟','صقلية: بين تونس وإيطاليا · ميسينا: بين إيطاليا وجزيرة صقلية'],
+['x8','اذكري القنوات الأربع في المنهج','السويس، بنما، كييل، كورنث (حيلة الحفظ: «سبكك»)'],
+['x9','ما المضيقان التركيان؟ وما ترتيبهما من المتوسط؟','الدردنيل ثم البسفور (المتوسط ← مرمرة ← البحر الأسود)'],
+['x10','ما الكيانات التي تقع على الساحل الجنوبي للصين؟','هونغ كونغ وماكاو'],
+['x11','ما الكيانان التابعان لبريطانيا والدنمارك في القائمة؟','جبل طارق (بريطانيا) وجرينلاند (الدنمارك)']
+].forEach(([id,q,a])=>add(id,'x',0,q,a));
+const byId=Object.fromEntries(cards.map(c=>[c.id,c]));
+
+let st={cat:'all',rev:false,order:[],i:0,known:[],missed:[],round:1};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function deck(){return cards.filter(c=>(st.cat==='all'||c.k===st.cat)&&(!st.rev||c.r||c.k==='x')).map(c=>c.id)}
+function build(ids){st.order=shuffle(ids||deck());st.i=0;st.known=[];st.missed=[];render()}
+let flipped=false;
+function render(){
+  $('cats').innerHTML=[['all','الكل'],...Object.entries(CAT).map(([k,v])=>[k,v[0]])].map(([k,n])=>`<button data-c="${k}" aria-pressed="${st.cat===k}">${n}</button>`).join('');
+  $('dir').setAttribute('aria-pressed',st.rev);
+  const N=st.order.length,kn=st.known.length,ms=st.missed.length;
+  $('pk').style.width=N?kn/N*100+'%':0;$('pm').style.width=N?ms/N*100+'%':0;
+  $('sc').textContent=`عرفتها: ${kn} · لم أعرفها: ${ms}`;
+  flipped=false;
+  if(st.i>=N){
+    $('pos').textContent=st.round>1?`الجولة ${st.round}`:'انتهت المجموعة';
+    $('stage').innerHTML=`<div class="done"><b>${kn} من ${N}</b><p>${ms?`بقيت ${ms} بطاقة تحتاج مراجعة.`:'ممتاز! عرفتِ كل البطاقات.'}</p>
+      ${ms?'<button id="again">راجعي ما أخطأتِ فيه</button>':''}<button id="all2">ابدئي المجموعة من جديد</button></div>`;
+    if(ms)$('again').onclick=()=>{const m=st.missed.slice();st.round++;build(m)};
+    $('all2').onclick=()=>{st.round=1;build()};return;
+  }
+  const c=byId[st.order[st.i]],[cn,col]=CAT[c.k];
+  $('pos').textContent=`البطاقة ${st.i+1} من ${N}${st.round>1?` · الجولة ${st.round}`:''}`;
+  $('stage').innerHTML=`<div class="scene"><div class="card" id="card" role="button" tabindex="0" aria-label="اقلبي البطاقة">
+    <div class="face front"><span class="tag" style="color:${col}">${cn}</span><div class="q">${esc(c.q)}</div><span class="hint">اضغطي لرؤية الجواب</span></div>
+    <div class="face back" style="background:${col}"><span class="tag">الجواب</span><div class="a">${esc(c.a)}</div>${c.x?`<div class="x">${esc(c.x)}</div>`:''}<span class="hint">${esc(c.q)}</span></div>
+  </div></div><div class="act"><button id="no">لم أعرفها</button><button id="flip">اقلبي</button><button id="yes">عرفتها</button></div>`;
+  $('card').onclick=flip;$('flip').onclick=flip;$('yes').onclick=()=>mark(1);$('no').onclick=()=>mark(0);
+}
+function flip(){flipped=!flipped;$('card')?.classList.toggle('f',flipped)}
+function mark(ok){if(st.i>=st.order.length)return;const id=st.order[st.i];(ok?st.known:st.missed).push(id);st.i++;render()}
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){st.cat=b.dataset.c;st.round=1;build()}});
+$('dir').onclick=()=>{st.rev=!st.rev;st.round=1;build()};
+$('shuf').onclick=()=>{const rest=st.order.slice(st.i);shuffle(rest);st.order.splice(st.i,rest.length,...rest);render()};
+$('reset').onclick=()=>{st.round=1;build()};
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('button:not(#card)')&&e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+  if(e.key===' '||e.key==='Enter'){if(document.activeElement?.id==='card'||document.activeElement===document.body){e.preventDefault();flip()}}
+  else if(e.key==='ArrowLeft')mark(1);else if(e.key==='ArrowRight')mark(0)});
+window.claude?.hot?.snapshot(()=>st);
+function start(d){if(d&&Array.isArray(d.order)&&d.order.every(id=>byId[id])){st=Object.assign(st,d);render()}else build()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
